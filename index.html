@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MayaTrack · Hành trình 90 buổi học</title>
+<meta name="description" content="Cùng theo dõi hành trình 90 buổi học tối của con — ghi nhận, đo lường và ăn mừng từng bước trưởng thành.">
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ════════════════════════════════════════════════
+  // 🔧 CẤU HÌNH FIREBASE — Thay thế bằng config của bạn
+  // Lấy tại: https://console.firebase.google.com → Project Settings → Web App
+  // ════════════════════════════════════════════════
+  const firebaseConfig = {
+    apiKey: "AIzaSyANEV74NolqSGceFsRnzKHqY7qawJ4Myhc",
+    authDomain: "mayatrack-c4ea0.firebaseapp.com",
+    projectId: "mayatrack-c4ea0",
+    storageBucket: "mayatrack-c4ea0.firebasestorage.app",
+    messagingSenderId: "898443271234",
+    appId: "1:898443271234:web:ae769abc9f2932ae2021db",
+    measurementId: "G-VDBGYZKNRC"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Expose to window for non-module code
+  window._auth = auth;
+  window._db = db;
+  window._fbFns = {
+    createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged, updateProfile,
+    doc, setDoc, getDoc, onSnapshot
+  };
+  window._fbReady = true;
+  document.dispatchEvent(new Event('fb-ready'));
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ═══ ROOT ══════════════════════════════════════ */
+:root{
+  --sand:#F5F0E8; --sand2:#EDE6D6; --sand3:#D4C9B0;
+  --ink:#1A1208; --ink2:#5C4F35; --ink3:#9B8C70;
+  --leaf:#2D6A4F; --leaf-l:#D8F3DC; --leaf-d:#1B4332;
+  --sun:#E76F00; --sun-l:#FFF3E0; --sun-d:#BF5900;
+  --sky:#1565C0; --sky-l:#E3F2FD;
+  --rose:#C2185B; --rose-l:#FCE4EC;
+  --card:#FFFEFB; --white:#FFFFFF;
+  --shadow:0 2px 8px rgba(26,18,8,.08),0 8px 32px rgba(26,18,8,.06);
+  --shadow-sm:0 1px 3px rgba(26,18,8,.07);
+  --r:16px; --r-sm:10px;
+  --font-display:'Lora',Georgia,serif;
+  --font-body:'Outfit',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--sand);color:var(--ink);min-height:100vh;line-height:1.5}
+.serif{font-family:var(--font-display)}
+
+/* ═══ LOADING ══════════════════════════════════ */
+#loader{position:fixed;inset:0;background:var(--sand);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .4s}
+#loader.hide{opacity:0;pointer-events:none}
+.loader-logo{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--ink)}
+.loader-logo em{font-style:italic;color:var(--leaf)}
+.loader-ring{width:36px;height:36px;border:3px solid var(--sand3);border-top-color:var(--leaf);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══ SCREENS ══════════════════════════════════ */
+.screen{display:none;min-height:100vh;animation:fadeIn .35s ease}
+.screen.on{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ═══ LANDING ══════════════════════════════════ */
+#screen-land{
+  background:var(--sand);
+  background-image:
+    radial-gradient(ellipse 70% 50% at 80% 10%,rgba(45,106,79,.08) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 40% at 5% 80%,rgba(231,111,0,.07) 0%,transparent 55%);
+  align-items:center;justify-content:center;padding:24px;text-align:center
+}
+.land-inner{max-width:480px;width:100%}
+.land-chip{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf);background:var(--leaf-l);border:.5px solid #95D5B2;padding:5px 14px;border-radius:20px;margin-bottom:20px}
+.land-h1{font-family:var(--font-display);font-size:2.8rem;font-weight:700;color:var(--ink);line-height:1.15;margin-bottom:12px}
+.land-h1 em{font-style:italic;color:var(--leaf)}
+.land-sub{font-size:1rem;color:var(--ink2);line-height:1.7;margin-bottom:32px;max-width:360px;margin-left:auto;margin-right:auto}
+.land-features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:32px;text-align:left}
+@media(max-width:400px){.land-features{grid-template-columns:1fr}}
+.feat{background:var(--card);border:.5px solid var(--sand3);border-radius:var(--r-sm);padding:14px 12px;box-shadow:var(--shadow-sm)}
+.feat-icon{font-size:1.4rem;margin-bottom:6px}
+.feat-name{font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:2px}
+.feat-desc{font-size:.7rem;color:var(--ink3);line-height:1.45}
+.land-btns{display:flex;flex-direction:column;gap:10px}
+.btn-hero{padding:13px 28px;background:var(--leaf);color:#fff;border:none;border-radius:var(--r-sm);font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;letter-spacing:.01em}
+.btn-hero:hover{background:var(--leaf-d);transform:translateY(-1px);box-shadow:0 4px 16px rgba(45,106,79,.3)}
+.btn-ghost{padding:12px 28px;background:transparent;color:var(--ink2);border:1.5px solid var(--sand3);border-radius:var(--r-sm);font-size:.9rem;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-ghost:hover{border-color:var(--ink3);color:var(--ink)}
+.land-footer{margin-top:24px;font-size:.72rem;color:var(--ink3)}
+
+/* ═══ AUTH SCREEN ══════════════════════════════ */
+#screen-auth{align-items:center;justify-content:center;padding:24px;
+  background:var(--sand);
+  background-image:radial-gradient(ellipse 60% 40% at 90% 5%,rgba(45,106,79,.1) 0%,transparent 60%)}
+.auth-box{width:100%;max-width:400px}
+.auth-back{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink3);cursor:pointer;margin-bottom:20px;transition:color .12s;user-select:none;width:fit-content}
+.auth-back:hover{color:var(--leaf)}
+.auth-logo{font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--ink);margin-bottom:5px}
+.auth-logo em{font-style:italic;color:var(--leaf)}
+.auth-tagline{font-size:.82rem;color:var(--ink3);margin-bottom:26px}
+.auth-card{background:var(--card);border:1px solid var(--sand3);border-radius:20px;padding:26px;box-shadow:var(--shadow)}
+.auth-tabs{display:flex;background:var(--sand2);border-radius:10px;padding:3px;margin-bottom:22px}
+.auth-tab{flex:1;padding:8px;text-align:center;border-radius:8px;font-size:.83rem;font-weight:600;cursor:pointer;color:var(--ink3);transition:all .15s;user-select:none}
+.auth-tab.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:.72rem;font-weight:700;color:var(--ink2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.fld input{width:100%;padding:10px 13px;border:1.5px solid var(--sand3);border-radius:var(--r-sm);font-size:.9rem;font-family:inherit;color:var(--ink);background:#fff;transition:border-color .15s}
+.fld input:focus{outline:none;border-color:var(--leaf)}
+.auth-err{font-size:.78rem;color:#C62828;background:#FFEBEE;border:.5px solid #FFCDD2;border-radius:8px;padding:9px 12px;margin-bottom:14px;display:none;line-height:1.5}
+.auth-err.on{display:block}
+.btn-auth{width:100%;padding:12px;background:var(--leaf);color:#fff;border:none;border-radius:var(--r-sm);font-size:.93rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;margin-top:2px}
+.btn-auth:hover{background:var(--leaf-d)}
+.btn-auth:disabled{opacity:.5;cursor:default}
+.auth-note{text-align:center;font-size:.75rem;color:var(--ink3);margin-top:14px;line-height:1.5}
+
+/* ═══ APP TOPBAR ═══════════════════════════════ */
+.topbar{background:var(--card);border-bottom:1px solid var(--sand3);padding:0 18px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm)}
+.tb-brand{font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--ink)}
+.tb-brand em{font-style:italic;color:var(--leaf)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.save-pill{display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--ink3);background:var(--sand);border:.5px solid var(--sand3);border-radius:20px;padding:4px 10px}
+.save-dot{width:7px;height:7px;border-radius:50%;background:var(--sand3);transition:background .3s}
+.save-dot.saving{background:var(--sun);animation:pulse 1s infinite}
+.save-dot.saved{background:var(--leaf)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.ava{width:30px;height:30px;border-radius:50%;background:var(--leaf-l);border:1.5px solid var(--leaf);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--leaf);flex-shrink:0}
+.tb-menu-btn{background:none;border:none;cursor:pointer;color:var(--ink3);font-size:1.1rem;padding:4px;border-radius:6px;line-height:1;transition:color .12s}
+.tb-menu-btn:hover{color:var(--ink)}
+.tb-dropdown{position:absolute;top:48px;right:14px;background:var(--card);border:1px solid var(--sand3);border-radius:var(--r-sm);box-shadow:var(--shadow);min-width:160px;display:none;z-index:200}
+.tb-dropdown.on{display:block}
+.tb-dd-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:.83rem;cursor:pointer;color:var(--ink2);transition:background .1s;user-select:none}
+.tb-dd-item:hover{background:var(--sand);color:var(--ink)}
+.tb-dd-item:first-child{border-radius:var(--r-sm) var(--r-sm) 0 0}
+.tb-dd-item:last-child{border-radius:0 0 var(--r-sm) var(--r-sm);color:#C62828}
+.tb-dd-sep{height:1px;background:var(--sand3);margin:3px 0}
+
+/* ═══ APP BODY ══════════════════════════════════ */
+#screen-app{background:var(--sand)}
+.app-body{padding:16px;max-width:820px;width:100%;margin:0 auto}
+
+/* Hero strip */
+.hero-strip{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.hero-h{font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--ink);line-height:1.2}
+.hero-h em{font-style:italic;color:var(--leaf)}
+.hero-sub{font-size:.78rem;color:var(--ink3);margin-top:3px}
+.streak-chip{display:flex;align-items:center;gap:5px;padding:6px 13px;background:var(--sun-l);border:.5px solid #FFCC80;border-radius:20px;font-size:.78rem;font-weight:700;color:var(--sun-d);white-space:nowrap;flex-shrink:0}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media(max-width:500px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:.5px solid var(--sand3);border-radius:14px;padding:15px 12px;text-align:center;box-shadow:var(--shadow-sm);transition:transform .15s}
+.stat:hover{transform:translateY(-2px)}
+.stat-n{font-family:var(--font-display);font-size:2rem;font-weight:700;line-height:1}
+.stat-l{font-size:.72rem;color:var(--ink2);margin-top:3px;font-weight:500}
+.stat-s{font-size:.66rem;color:var(--ink3);margin-top:1px}
+
+/* Cards */
+.card{background:var(--card);border:.5px solid var(--sand3);border-radius:var(--r);padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+.card-h{font-family:var(--font-display);font-size:.98rem;font-weight:600;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+
+/* Phase progress */
+.ph-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.ph-row:last-child{margin:0}
+.ph-lbl{font-size:.77rem;font-weight:600;color:var(--ink2);width:80px;flex-shrink:0;line-height:1.4}
+.ph-small{display:block;font-size:.65rem;color:var(--ink3);font-weight:400}
+.ph-track{flex:1;height:8px;background:var(--sand2);border-radius:20px;overflow:hidden}
+.ph-fill{height:100%;border-radius:20px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.ph-pct{font-size:.7rem;color:var(--ink3);width:30px;text-align:right;flex-shrink:0}
+
+/* Tabs */
+.tabs{display:flex;gap:5px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:.78rem;font-weight:600;cursor:pointer;border:1.5px solid var(--sand3);background:var(--card);color:var(--ink2);box-shadow:var(--shadow-sm);transition:all .15s;user-select:none}
+.tab.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.panel{display:none}.panel.on{display:block;animation:fadeIn .2s ease}
+
+/* Week grid */
+.w-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr));gap:8px}
+.wcard{border:1.5px solid var(--sand3);border-radius:12px;padding:13px;background:var(--card);transition:all .18s}
+.wcard:hover:not(.locked){transform:translateY(-2px);box-shadow:0 4px 12px rgba(26,18,8,.1)}
+.wcard.done{border-color:#74C69D;background:var(--leaf-l)}
+.wcard.active{border-color:var(--leaf);background:#F0FFF4;box-shadow:0 2px 12px rgba(45,106,79,.18)}
+.wcard.locked{opacity:.35}
+.wn{font-size:.63rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.wt{font-family:var(--font-display);font-size:.86rem;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:7px}
+.wtags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.wtag{font-size:.64rem;padding:2px 7px;border-radius:7px;font-weight:600}
+.w-bar{height:4px;background:var(--sand2);border-radius:10px;overflow:hidden;margin-top:4px}
+.w-fill{height:100%;border-radius:10px;transition:width .4s}
+.w-days{font-size:.67rem;color:var(--ink3);margin-top:4px}
+.ms-pip{display:inline-block;font-size:.62rem;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:5px;vertical-align:middle}
+
+/* Log form */
+.log-form{display:flex;flex-direction:column;gap:11px;padding:16px;background:var(--sand);border:.5px solid var(--sand3);border-radius:12px;margin-bottom:16px}
+.log-form label{display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin-bottom:4px}
+.log-form select,.log-form input,.log-form textarea{width:100%;padding:10px 12px;border:1.5px solid var(--sand3);border-radius:var(--r-sm);font-size:.88rem;font-family:inherit;color:var(--ink);background:#fff;transition:border-color .15s}
+.log-form select:focus,.log-form input:focus,.log-form textarea:focus{outline:none;border-color:var(--leaf)}
+.log-form textarea{height:72px;resize:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stars{display:flex;gap:5px;font-size:1.5rem;cursor:pointer}
+.star{color:var(--sand3);transition:color .1s;user-select:none;line-height:1}
+.star.on{color:#F59E0B}
+.btn-log{padding:10px 22px;background:var(--leaf);color:#fff;border:none;border-radius:var(--r-sm);font-size:.88rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;align-self:flex-start}
+.btn-log:hover{background:var(--leaf-d);transform:translateY(-1px)}
+
+/* Session list */
+.slist{display:flex;flex-direction:column;gap:7px;max-height:400px;overflow-y:auto;padding-right:2px}
+.slist::-webkit-scrollbar{width:4px}.slist::-webkit-scrollbar-thumb{background:var(--sand3);border-radius:4px}
+.si{border:.5px solid var(--sand3);border-radius:10px;padding:12px 13px;background:var(--card)}
+.si-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.si-lbl{font-weight:600;font-size:.86rem;line-height:1.4;flex:1}
+.si-meta{font-size:.7rem;color:var(--ink3);flex-shrink:0;text-align:right}
+.si-stars{font-size:.82rem;color:#F59E0B;margin-top:3px}
+.si-note{font-size:.78rem;color:var(--ink2);margin-top:6px;padding:7px 10px;background:var(--sand);border-radius:7px;line-height:1.55}
+.del{background:none;border:none;color:#EF9A9A;cursor:pointer;margin-left:5px;padding:1px 5px;border-radius:5px;font-size:.72rem;transition:color .1s}
+.del:hover{color:#C62828}
+
+/* Skills */
+.sk-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:420px){.sk-grid{grid-template-columns:1fr}}
+.sk-row{display:flex;flex-direction:column;gap:4px}
+.sk-name{font-size:.8rem;font-weight:600;display:flex;justify-content:space-between;color:var(--ink)}
+.sk-name span{color:var(--ink3);font-weight:400}
+.sk-bar{height:7px;background:var(--sand2);border-radius:20px;overflow:hidden}
+.sk-fill{height:100%;border-radius:20px;transition:width .5s}
+
+/* Milestones */
+.ms-item{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;border:1.5px solid var(--sand3);background:var(--card);cursor:pointer;transition:all .15s;user-select:none;margin-bottom:7px}
+.ms-item:last-child{margin:0}
+.ms-item:hover{border-color:var(--leaf);background:var(--leaf-l)}
+.ms-item.done{border-color:#74C69D;background:var(--leaf-l)}
+.ms-ico{font-size:1rem;flex-shrink:0}
+.ms-text{flex:1;font-size:.82rem;font-weight:600;line-height:1.4}
+.ms-meta{font-size:.68rem;color:var(--ink3);margin-top:2px}
+
+/* Achievements */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.ach{border:1.5px solid var(--sand3);border-radius:12px;padding:14px 12px;text-align:center;transition:all .25s;background:var(--card)}
+.ach.unlocked{border-color:#FCD34D;background:#FFFBEB;box-shadow:0 3px 10px rgba(245,158,11,.2)}
+.ach.locked{opacity:.32;filter:grayscale(.7)}
+.ach-ico{font-size:1.8rem;margin-bottom:6px;display:block}
+.ach-n{font-family:var(--font-display);font-size:.8rem;font-weight:600;color:var(--ink);line-height:1.3;margin-bottom:3px}
+.ach-d{font-size:.68rem;color:var(--ink2);line-height:1.4}
+
+/* Calendar */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px}
+.cal-hdr{font-size:.63rem;font-weight:700;color:var(--ink3);text-align:center;padding:3px 0;text-transform:uppercase;letter-spacing:.05em}
+.cal-cell{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:600;color:var(--sand3);background:var(--sand2);border:.5px solid transparent}
+.cal-cell.done{background:var(--leaf-l);color:var(--leaf);border-color:#74C69D;cursor:pointer}
+.cal-cell.done:hover{background:#B7E4C7}
+.cal-cell.today{background:var(--sky-l);color:var(--sky);border-color:#90CAF9;font-weight:700}
+.cal-cell.miss{background:#FEF2F2;color:#EF5350;border-color:#FFCDD2}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.leg{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--ink2)}
+.leg-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+
+/* Notes */
+.note-form{display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
+.note-form textarea{width:100%;padding:11px 13px;border:1.5px solid var(--sand3);border-radius:11px;font-size:.88rem;font-family:inherit;color:var(--ink);height:84px;resize:none;background:#fff;transition:border-color .15s}
+.note-form textarea:focus{outline:none;border-color:var(--leaf)}
+.note-form button{align-self:flex-start;padding:9px 20px;background:var(--leaf);color:#fff;border:none;border-radius:var(--r-sm);font-size:.84rem;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s}
+.note-form button:hover{background:var(--leaf-d)}
+.nlist{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto}
+.nitem{padding:12px 14px;border-radius:10px;background:#F0FFF4;border:.5px solid #95D5B2}
+.nitem-date{font-size:.68rem;color:var(--leaf);font-weight:700;margin-bottom:3px}
+.nitem-text{font-size:.84rem;color:var(--ink);line-height:1.6}
+
+/* Setup notice */
+.setup-notice{background:#FFF8E1;border:1.5px solid #FFD54F;border-radius:var(--r);padding:20px;margin-bottom:16px}
+.setup-notice h3{font-family:var(--font-display);font-size:1.05rem;color:#5D4037;margin-bottom:10px}
+.setup-notice p{font-size:.82rem;color:#6D4C41;line-height:1.65;margin-bottom:10px}
+.setup-notice code{background:#F5F0E8;border:.5px solid #D4C9B0;border-radius:5px;padding:2px 7px;font-size:.78rem;font-family:monospace;color:var(--ink)}
+.setup-notice ol{padding-left:18px;font-size:.82rem;color:#6D4C41;line-height:2}
+.setup-notice a{color:var(--leaf-d);font-weight:600}
+
+.empty{font-size:.8rem;color:var(--ink3);text-align:center;padding:24px 0;font-style:italic}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">Maya<em>Track</em></div>
+  <div class="loader-ring"></div>
+</div>
+
+<!-- ══ SCREEN: LANDING ══════════════════════════════════════ -->
+<div class="screen" id="screen-land">
+  <div class="land-inner">
+    <div class="land-chip">🌱 Dành cho gia đình Việt Nam</div>
+    <h1 class="land-h1">Theo dõi hành trình<br>học của <em>con yêu</em></h1>
+    <p class="land-sub">Ghi nhận từng buổi học tối, đo lường tiến bộ và ăn mừng mỗi cột mốc trưởng thành trong hành trình 90 buổi.</p>
+    <div class="land-features">
+      <div class="feat"><div class="feat-icon">📊</div><div class="feat-name">Theo dõi tiến độ</div><div class="feat-desc">13 tuần · 4 giai đoạn · 90 buổi học</div></div>
+      <div class="feat"><div class="feat-icon">⭐</div><div class="feat-name">Ghi nhận kỷ niệm</div><div class="feat-desc">Nhật ký phát triển và huy hiệu thành tích</div></div>
+      <div class="feat"><div class="feat-icon">☁️</div><div class="feat-name">Lưu đám mây</div><div class="feat-desc">Dữ liệu an toàn, truy cập mọi thiết bị</div></div>
+    </div>
+    <div class="land-btns">
+      <button class="btn-hero" onclick="goAuth('register')">Bắt đầu miễn phí →</button>
+      <button class="btn-ghost" onclick="goAuth('login')">Đã có tài khoản? Đăng nhập</button>
+    </div>
+    <div class="land-footer">Miễn phí · Không quảng cáo · Dữ liệu riêng tư của bạn</div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: AUTH ══════════════════════════════════════════ -->
+<div class="screen" id="screen-auth">
+  <div class="auth-box" style="margin:auto;padding:24px">
+    <div class="auth-back" onclick="goLand()">← Quay lại</div>
+    <div class="auth-logo">Maya<em>Track</em></div>
+    <div class="auth-tagline">Hành trình 90 buổi học của con</div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab on" id="tab-login" onclick="setAuthMode('login')">Đăng nhập</div>
+        <div class="auth-tab" id="tab-reg" onclick="setAuthMode('register')">Đăng ký</div>
+      </div>
+      <div class="auth-err" id="auth-err"></div>
+      <div class="fld" id="fld-name" style="display:none">
+        <label>Tên của bạn</label>
+        <input type="text" id="inp-name" placeholder="VD: Mẹ Maya, Ba Maya…">
+      </div>
+      <div class="fld">
+        <label>Email</label>
+        <input type="email" id="inp-email" placeholder="email@gmail.com" autocomplete="email">
+      </div>
+      <div class="fld">
+        <label>Mật khẩu</label>
+        <input type="password" id="inp-pass" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password">
+      </div>
+      <button class="btn-auth" id="btn-auth" onclick="doAuth()">Đăng nhập</button>
+      <div class="auth-note" id="auth-note">Quên mật khẩu? <a href="#" onclick="doReset(event)" style="color:var(--leaf)">Đặt lại qua email</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: APP ════════════════════════════════════════════ -->
+<div class="screen" id="screen-app">
+
+  <!-- Topbar -->
+  <div class="topbar" style="position:relative">
+    <div class="tb-brand">Maya<em>Track</em></div>
+    <div class="tb-right">
+      <div class="save-pill"><div class="save-dot" id="save-dot"></div><span id="save-lbl">Đã lưu</span></div>
+      <div class="ava" id="ava">?</div>
+      <button class="tb-menu-btn" onclick="toggleMenu(event)">⋯</button>
+    </div>
+    <div class="tb-dropdown" id="tb-menu">
+      <div class="tb-dd-item" id="dd-name">👤 —</div>
+      <div class="tb-dd-sep"></div>
+      <div class="tb-dd-item" onclick="doLogout()">🚪 Đăng xuất</div>
+    </div>
+  </div>
+
+  <div class="app-body">
+
+    <!-- Setup notice (shown when Firebase not configured) -->
+    <div class="setup-notice" id="setup-notice" style="display:none">
+      <h3>⚙️ Cần cấu hình Firebase để lưu dữ liệu</h3>
+      <p>File này đã sẵn sàng deploy. Để kích hoạt lưu trữ đám mây, hãy làm theo các bước sau:</p>
+      <ol>
+        <li>Truy cập <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> và tạo project mới</li>
+        <li>Vào <strong>Authentication</strong> → Enable <strong>Email/Password</strong></li>
+        <li>Vào <strong>Firestore Database</strong> → Create database (production mode)</li>
+        <li>Vào <strong>Project Settings</strong> → thêm Web App → copy <code>firebaseConfig</code></li>
+        <li>Mở file <code>index.html</code>, tìm phần <code>const firebaseConfig = {…}</code> và thay thế</li>
+        <li>Thêm Firestore Security Rules bên dưới rồi deploy lên Netlify/Vercel</li>
+      </ol>
+      <p style="margin-top:8px"><strong>Firestore Rules (dán vào Firestore → Rules):</strong></p>
+      <code style="display:block;white-space:pre;margin-top:6px;padding:10px;background:var(--sand2);border-radius:8px;font-size:.75rem;overflow-x:auto">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}</code>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero-strip">
+      <div>
+        <div class="hero-h">Hành trình của <em>con</em> 🌱</div>
+        <div class="hero-sub">90 buổi · 13 tuần · 4 giai đoạn phát triển</div>
+      </div>
+      <div class="streak-chip" id="streak-chip">🔥 0 ngày</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="s-done" style="color:var(--leaf)">0</div><div class="stat-l">Buổi hoàn thành</div><div class="stat-s">/ 90 buổi</div></div>
+      <div class="stat"><div class="stat-n" id="s-wk" style="color:var(--sky)">0</div><div class="stat-l">Tuần đã học</div><div class="stat-s">/ 13 tuần</div></div>
+      <div class="stat"><div class="stat-n" id="s-avg" style="color:var(--sun)">—</div><div class="stat-l">Điểm vui TB</div><div class="stat-s">⭐ / 5 sao</div></div>
+      <div class="stat"><div class="stat-n" id="s-ms" style="color:var(--rose)">0</div><div class="stat-l">Cột mốc đạt</div><div class="stat-s">/ 10</div></div>
+    </div>
+
+    <!-- Phase progress -->
+    <div class="card">
+      <div class="card-h">📊 Tiến độ theo giai đoạn</div>
+      <div class="ph-row"><div class="ph-lbl">Nền tảng<span class="ph-small">Tuần 1–3</span></div><div class="ph-track"><div class="ph-fill" id="ph1" style="background:var(--leaf)"></div></div><span class="ph-pct" id="ph1p">0%</span></div>
+      <div class="ph-row"><div class="ph-lbl">Mở rộng<span class="ph-small">Tuần 4–6</span></div><div class="ph-track"><div class="ph-fill" id="ph2" style="background:var(--sky)"></div></div><span class="ph-pct" id="ph2p">0%</span></div>
+      <div class="ph-row"><div class="ph-lbl">Chuyên sâu<span class="ph-small">Tuần 7–9</span></div><div class="ph-track"><div class="ph-fill" id="ph3" style="background:var(--sun)"></div></div><span class="ph-pct" id="ph3p">0%</span></div>
+      <div class="ph-row"><div class="ph-lbl">Tổng hợp<span class="ph-small">Tuần 10–13</span></div><div class="ph-track"><div class="ph-fill" id="ph4" style="background:var(--rose)"></div></div><span class="ph-pct" id="ph4p">0%</span></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab on" onclick="showTab('weeks')">🗓 Lộ trình</div>
+      <div class="tab" onclick="showTab('log')">✏️ Ghi buổi</div>
+      <div class="tab" onclick="showTab('skills')">🌟 Kỹ năng</div>
+      <div class="tab" onclick="showTab('ach')">🏆 Huy hiệu</div>
+      <div class="tab" onclick="showTab('cal')">📅 Lịch</div>
+      <div class="tab" onclick="showTab('notes')">📓 Nhật ký</div>
+    </div>
+
+    <div class="panel on" id="tab-weeks"><div class="card"><div class="card-h">📅 Lộ trình 13 tuần</div><div class="w-grid" id="wgrid"></div></div></div>
+
+    <div class="panel" id="tab-log">
+      <div class="card">
+        <div class="card-h">✏️ Ghi lại buổi học</div>
+        <div class="log-form">
+          <div class="row2">
+            <div><label>Tuần</label><select id="l-wk"></select></div>
+            <div><label>Ngày</label>
+              <select id="l-day">
+                <option value="T2">Thứ 2</option><option value="T3">Thứ 3</option>
+                <option value="T4">Thứ 4</option><option value="T5">Thứ 5</option>
+                <option value="T6">Thứ 6</option><option value="T7">Thứ 7</option>
+                <option value="CN">Chủ nhật</option>
+              </select>
+            </div>
+          </div>
+          <div><label>Chủ đề hôm nay</label><input type="text" id="l-topic" placeholder="VD: Thám tử màu sắc, Bếp nhỏ của bé…"></div>
+          <div><label>Con vui không?</label>
+            <div class="stars" id="star-row">
+              <span class="star" data-v="1">★</span><span class="star" data-v="2">★</span>
+              <span class="star" data-v="3">★</span><span class="star" data-v="4">★</span>
+              <span class="star" data-v="5">★</span>
+            </div>
+          </div>
+          <div><label>Con làm được điều gì đặc biệt?</label><textarea id="l-note" placeholder="VD: Tự gấp khăn lần đầu, đếm được đến 10…"></textarea></div>
+          <button class="btn-log" onclick="logSession()">✅ Lưu buổi học</button>
+        </div>
+        <div style="font-size:.78rem;font-weight:700;color:var(--ink2);margin-bottom:8px;letter-spacing:.02em">BUỔI ĐÃ GHI</div>
+        <div class="slist" id="slist"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="tab-skills">
+      <div class="card"><div class="card-h">🌟 Bản đồ kỹ năng</div><div class="sk-grid" id="sk-grid"></div></div>
+      <div class="card" style="margin-top:12px"><div class="card-h">📈 Cột mốc phát triển</div><div id="ms-list"></div></div>
+    </div>
+
+    <div class="panel" id="tab-ach"><div class="card"><div class="card-h">🏆 Huy hiệu thành tích</div><div class="ach-grid" id="ach-grid"></div></div></div>
+
+    <div class="panel" id="tab-cal">
+      <div class="card">
+        <div class="card-h">📅 Lịch học 90 ngày</div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend">
+          <div class="leg"><div class="leg-dot" style="background:var(--leaf-l);border:.5px solid #74C69D"></div>Đã học</div>
+          <div class="leg"><div class="leg-dot" style="background:var(--sky-l);border:.5px solid #90CAF9"></div>Hôm nay</div>
+          <div class="leg"><div class="leg-dot" style="background:#FEF2F2;border:.5px solid #FFCDD2"></div>Bỏ qua</div>
+          <div class="leg"><div class="leg-dot" style="background:var(--sand2)"></div>Chưa tới</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="tab-notes">
+      <div class="card">
+        <div class="card-h">📓 Nhật ký phát triển</div>
+        <div class="note-form">
+          <textarea id="note-inp" placeholder="Hôm nay con nói câu gì khiến ba/mẹ bật cười? Khoảnh khắc con tự làm được lần đầu?…"></textarea>
+          <button onclick="addNote()">💚 Lưu kỷ niệm</button>
+        </div>
+        <div class="nlist" id="nlist"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// DATA CONSTANTS
+// ════════════════════════════════════════════════════════════
+const WKS=[
+  {n:1,title:"Khám phá cơ thể & Giác quan",ph:1,tags:["Montessori","Giác quan"],c:"#2D6A4F"},
+  {n:2,title:"Thiên nhiên & Sinh vật",ph:1,tags:["Waldorf","Thiên nhiên"],c:"#2D6A4F"},
+  {n:3,title:"Gia đình & Cộng đồng",ph:1,tags:["SEL","Văn hoá VN"],c:"#2D6A4F"},
+  {n:4,title:"Ngôn ngữ & Kể chuyện",ph:2,tags:["Vygotsky","Ngôn ngữ"],c:"#1565C0"},
+  {n:5,title:"Thế giới xung quanh",ph:2,tags:["STEAM","Khám phá"],c:"#1565C0"},
+  {n:6,title:"Nấu ăn & Tự lập",ph:2,tags:["Montessori","Tự lập"],c:"#1565C0"},
+  {n:7,title:"Tư duy toán học",ph:3,tags:["STEAM","Tư duy"],c:"#E76F00"},
+  {n:8,title:"Nghệ thuật & Sáng tạo",ph:3,tags:["Reggio","Nghệ thuật"],c:"#E76F00"},
+  {n:9,title:"Cảm xúc & EQ",ph:3,tags:["SEL","EQ"],c:"#E76F00"},
+  {n:10,title:"Sức khoẻ & Vệ sinh",ph:4,tags:["Tự lập","Sức khoẻ"],c:"#C2185B"},
+  {n:11,title:"An toàn & Thế giới số",ph:4,tags:["An toàn"],c:"#C2185B"},
+  {n:12,title:"Dự án Triển lãm Mini",ph:4,tags:["Reggio","Tổng hợp"],c:"#C2185B"},
+  {n:13,title:"Lễ tốt nghiệp 🎓",ph:4,tags:["Kỷ niệm","SEL"],c:"#C2185B"},
+];
+const SKS=[
+  {id:"lang",name:"Ngôn ngữ & Giao tiếp",c:"#2D6A4F",wks:[4,13]},
+  {id:"cog",name:"Tư duy & Nhận thức",c:"#1565C0",wks:[1,2,7]},
+  {id:"sel",name:"Cảm xúc & Xã hội",c:"#E76F00",wks:[3,9]},
+  {id:"fine",name:"Vận động tinh",c:"#6A1B9A",wks:[8]},
+  {id:"life",name:"Kỹ năng tự lập",c:"#C2185B",wks:[6,10]},
+  {id:"create",name:"Sáng tạo & Nghệ thuật",c:"#00796B",wks:[8,12]},
+];
+const MSS=[
+  {id:"m1",t:"Nhận biết được 5 giác quan",wk:1,sk:"cog"},
+  {id:"m2",t:"Đặt tên 5+ loài cây hoặc con vật",wk:2,sk:"cog"},
+  {id:"m3",t:"Kể vai trò của 3 thành viên gia đình",wk:3,sk:"sel"},
+  {id:"m4",t:"Tự kể câu chuyện 3 chi tiết",wk:4,sk:"lang"},
+  {id:"m5",t:"Tự chuẩn bị 1 món ăn đơn giản",wk:6,sk:"life"},
+  {id:"m6",t:"Đếm và so sánh số đến 10",wk:7,sk:"cog"},
+  {id:"m7",t:"Hoàn thành 1 dự án nghệ thuật",wk:8,sk:"create"},
+  {id:"m8",t:"Đặt tên và điều tiết 4 cảm xúc",wk:9,sk:"sel"},
+  {id:"m9",t:"Duy trì 1 thói quen sức khoẻ",wk:10,sk:"life"},
+  {id:"m10",t:"Trình bày dự án trước người thân",wk:12,sk:"lang"},
+];
+const ACHS=[
+  {id:"first",ic:"🌱",n:"Bước đầu tiên",d:"Hoàn thành buổi học đầu tiên",c:d=>d.sessions.length>=1},
+  {id:"w1",ic:"🌙",n:"Tuần đầu trọn vẹn",d:"Hoàn thành Tuần 1",c:d=>wp(d,1)>=7},
+  {id:"30",ic:"🎯",n:"30 buổi rực rỡ",d:"Đạt 30 buổi học",c:d=>d.sessions.length>=30},
+  {id:"60",ic:"💎",n:"60 buổi kiên trì",d:"Đạt 60 buổi học",c:d=>d.sessions.length>=60},
+  {id:"90",ic:"🏆",n:"90 buổi huyền thoại",d:"Hoàn thành hành trình!",c:d=>d.sessions.length>=90},
+  {id:"s7",ic:"🔥",n:"7 ngày liên tục",d:"Học 7 ngày không nghỉ",c:d=>(d.maxStreak||0)>=7},
+  {id:"5star",ic:"⭐",n:"Buổi học 5 sao",d:"Đạt 5 sao trong 1 buổi",c:d=>d.sessions.some(s=>s.stars===5)},
+  {id:"diary10",ic:"📓",n:"Nhà văn nhỏ",d:"Ghi 10 kỷ niệm nhật ký",c:d=>d.notes.length>=10},
+  {id:"ph1",ic:"🌿",n:"Nền tảng vững",d:"Hoàn thành giai đoạn 1",c:d=>[1,2,3].every(w=>wp(d,w)>=7)},
+  {id:"ph2",ic:"🌸",n:"Mở rộng chân trời",d:"Hoàn thành giai đoạn 2",c:d=>[4,5,6].every(w=>wp(d,w)>=7)},
+  {id:"ph3",ic:"✨",n:"Chuyên sâu",d:"Hoàn thành giai đoạn 3",c:d=>[7,8,9].every(w=>wp(d,w)>=7)},
+  {id:"allstar",ic:"🌟",n:"Ngôi sao toả sáng",d:"TB 4+ sao trong 10 buổi liên tiếp",c:d=>tenStar(d)},
+];
+
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+let DATA=null, uid=null, saveTimer=null, curStars=0, unsub=null;
+const empty=()=>({sessions:[],notes:[],milestones:[],startDate:new Date().toISOString().split('T')[0],maxStreak:0});
+
+// ════════════════════════════════════════════════════════════
+// FIREBASE HELPERS
+// ════════════════════════════════════════════════════════════
+function isConfigured(){return typeof firebaseConfig!=='undefined'&&firebaseConfig.apiKey!=='YOUR_API_KEY';}
+
+async function fbSave(){
+  if(!isConfigured()||!uid||!DATA)return;
+  setSave('saving');
+  try{
+    const{doc,setDoc}=window._fbFns;
+    await setDoc(window._fbFns.doc(window._db,'users',uid,'data','progress'),DATA);
+    setSave('saved');
+  }catch(e){setSave('err');console.error(e);}
+}
+function scheduleSave(){clearTimeout(saveTimer);setSave('saving');saveTimer=setTimeout(fbSave,1400);}
+
+function listenData(){
+  if(!isConfigured()||!uid)return;
+  const{doc,onSnapshot}=window._fbFns;
+  if(unsub)unsub();
+  unsub=onSnapshot(doc(window._db,'users',uid,'data','progress'),snap=>{
+    if(snap.exists()){DATA={...empty(),...snap.data()};}
+    else DATA=empty();
+    render();
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════
+let authMode='login';
+function goLand(){setScreen('land');}
+function goAuth(mode){authMode=mode;setAuthMode(mode);setScreen('auth');}
+function setScreen(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));
+  document.getElementById('screen-'+s).classList.add('on');
+}
+function setAuthMode(m){
+  authMode=m;
+  document.getElementById('tab-login').classList.toggle('on',m==='login');
+  document.getElementById('tab-reg').classList.toggle('on',m==='register');
+  document.getElementById('fld-name').style.display=m==='register'?'block':'none';
+  document.getElementById('btn-auth').textContent=m==='login'?'Đăng nhập':'Tạo tài khoản';
+  document.getElementById('auth-note').style.display=m==='login'?'block':'none';
+  showErr('');
+}
+function showErr(msg){const e=document.getElementById('auth-err');e.textContent=msg;e.classList.toggle('on',!!msg);}
+
+async function doAuth(){
+  if(!isConfigured()){showErr('Firebase chưa được cấu hình. Vui lòng xem hướng dẫn bên dưới.');enterApp(null);return;}
+  const email=document.getElementById('inp-email').value.trim();
+  const pass=document.getElementById('inp-pass').value;
+  const name=document.getElementById('inp-name').value.trim();
+  if(!email||!pass){showErr('Vui lòng điền đầy đủ thông tin.');return;}
+  const btn=document.getElementById('btn-auth');
+  btn.disabled=true;btn.textContent='Đang xử lý…';
+  try{
+    const auth=window._auth;
+    const{createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile}=window._fbFns;
+    let cred;
+    if(authMode==='register'){
+      if(!name){showErr('Vui lòng nhập tên của bạn.');btn.disabled=false;btn.textContent='Tạo tài khoản';return;}
+      cred=await createUserWithEmailAndPassword(auth,email,pass);
+      await updateProfile(cred.user,{displayName:name});
+    }else{
+      cred=await signInWithEmailAndPassword(auth,email,pass);
+    }
+    // onAuthStateChanged will handle enterApp
+  }catch(e){
+    const errs={
+      'auth/email-already-in-use':'Email này đã được đăng ký.',
+      'auth/invalid-email':'Email không hợp lệ.',
+      'auth/weak-password':'Mật khẩu quá yếu (tối thiểu 6 ký tự).',
+      'auth/user-not-found':'Không tìm thấy tài khoản.',
+      'auth/wrong-password':'Sai mật khẩu.',
+      'auth/invalid-credential':'Email hoặc mật khẩu không đúng.',
+      'auth/too-many-requests':'Quá nhiều lần thử. Vui lòng đợi một lúc.',
+    };
+    showErr(errs[e.code]||'Có lỗi xảy ra: '+e.message);
+    btn.disabled=false;btn.textContent=authMode==='login'?'Đăng nhập':'Tạo tài khoản';
+  }
+}
+
+async function doReset(e){
+  e.preventDefault();
+  const email=document.getElementById('inp-email').value.trim();
+  if(!email){showErr('Nhập email của bạn trước.');return;}
+  try{
+    const{sendPasswordResetEmail}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    await sendPasswordResetEmail(window._auth,email);
+    showErr('✅ Đã gửi email đặt lại mật khẩu!');
+  }catch(e){showErr('Không thể gửi email: '+e.message);}
+}
+
+function doLogout(){
+  if(unsub)unsub();
+  if(isConfigured()){const{signOut}=window._fbFns;signOut(window._auth);}
+  uid=null;DATA=null;
+  setScreen('land');
+}
+
+function enterApp(user){
+  const name=user?.displayName||user?.email?.split('@')[0]||'Bạn';
+  const initials=name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()||'B';
+  document.getElementById('ava').textContent=initials;
+  document.getElementById('dd-name').textContent='👤 '+name;
+  // Populate week select
+  const ws=document.getElementById('l-wk');
+  ws.innerHTML='<option value="">— Chọn tuần —</option>'+WKS.map(w=>`<option value="${w.n}">Tuần ${w.n}: ${w.title}</option>`).join('');
+  if(!isConfigured()){
+    document.getElementById('setup-notice').style.display='block';
+    DATA=DATA||empty();render();
+  }else{
+    listenData();
+  }
+  setScreen('app');
+}
+
+// ════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════
+function wp(d,n){return Math.min((d.sessions||[]).filter(s=>s.week===n).length,7);}
+function calcStreak(d){
+  const sess=d.sessions||[];if(!sess.length)return 0;
+  const dates=[...new Set(sess.map(s=>s.date))].sort().reverse();
+  let st=0,prev=null;
+  for(const dt of dates){
+    if(!prev){prev=dt;st=1;continue;}
+    if((new Date(prev)-new Date(dt))/86400000===1){st++;prev=dt;}else break;
+  }
+  return st;
+}
+function tenStar(d){
+  const s=d.sessions||[];if(s.length<10)return false;
+  for(let i=s.length-1;i>=9;i--)if(s.slice(i-9,i+1).every(x=>x.stars>=4))return true;
+  return false;
+}
+function setSave(s){
+  const dot=document.getElementById('save-dot'),lbl=document.getElementById('save-lbl');
+  dot.className='save-dot'+(s==='saving'?' saving':s==='saved'?' saved':'');
+  lbl.textContent=s==='saving'?'Đang lưu…':s==='saved'?'Đã lưu ☁️':'Lỗi lưu';
+}
+
+// ════════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════════
+function render(){
+  if(!DATA)return;
+  const d=DATA,tot=d.sessions.length,streak=calcStreak(d);
+  if(streak>(d.maxStreak||0))d.maxStreak=streak;
+  document.getElementById('s-done').textContent=tot;
+  document.getElementById('s-wk').textContent=WKS.filter(w=>wp(d,w.n)>=7).length;
+  const avg=tot?(d.sessions.reduce((a,s)=>a+s.stars,0)/tot).toFixed(1):null;
+  document.getElementById('s-avg').textContent=avg||'—';
+  document.getElementById('s-ms').textContent=(d.milestones||[]).length;
+  document.getElementById('streak-chip').textContent='🔥 '+streak+' ngày';
+
+  [[1,2,3],[4,5,6],[7,8,9],[10,11,12,13]].forEach((ws,i)=>{
+    const done=ws.reduce((a,w)=>a+wp(d,w),0),total=ws.length*7,pct=Math.round(done/total*100);
+    document.getElementById('ph'+(i+1)).style.width=pct+'%';
+    document.getElementById('ph'+(i+1)+'p').textContent=pct+'%';
+  });
+
+  // Weeks
+  const wg=document.getElementById('wgrid');wg.innerHTML='';
+  WKS.forEach(w=>{
+    const prog=wp(d,w.n),done=prog>=7,act=!done&&prog>0,lk=!done&&!act&&w.n>1&&wp(d,w.n-1)<7&&prog===0;
+    const ms=w.n===4?'<span class="ms-pip" style="background:#FEF3C7;color:#92400E">🎯 30</span>':
+              w.n===7?'<span class="ms-pip" style="background:#EFF6FF;color:#1E40AF">💎 60</span>':
+              w.n===13?'<span class="ms-pip" style="background:#FDF2F8;color:#86198F">🏆 90</span>':'';
+    const el=document.createElement('div');
+    el.className='wcard'+(done?' done':act?' active':lk?' locked':'');
+    el.innerHTML=`<div class="wn">Tuần ${w.n} · GĐ ${w.ph}</div>
+      <div class="wt">${w.title}${ms}</div>
+      <div class="wtags">${w.tags.map(t=>`<span class="wtag" style="background:${w.c}18;color:${w.c}">${t}</span>`).join('')}</div>
+      <div class="w-bar"><div class="w-fill" style="background:${w.c};width:${prog/7*100}%"></div></div>
+      <div class="w-days">${done?'✅ Hoàn thành':prog+'/7 buổi'}${lk?' 🔒':''}</div>`;
+    wg.appendChild(el);
+  });
+
+  // Sessions
+  const sl=document.getElementById('slist');
+  const recent=[...d.sessions].reverse().slice(0,25);
+  sl.innerHTML=!recent.length?'<div class="empty">Chưa có buổi học nào. Hãy ghi buổi đầu tiên! 🌱</div>':
+    recent.map((s,ri)=>{
+      const idx=d.sessions.length-1-ri;
+      return `<div class="si"><div class="si-top"><div class="si-lbl">Tuần ${s.week} · ${s.day} — ${s.topic||'(chưa có chủ đề)'}</div><div class="si-meta">${s.date}<button class="del" onclick="delS(${idx})">✕</button></div></div><div class="si-stars">${'★'.repeat(s.stars||0)}${'☆'.repeat(5-(s.stars||0))}</div>${s.note?`<div class="si-note">${s.note}</div>`:''}</div>`;
+    }).join('');
+
+  // Skills
+  document.getElementById('sk-grid').innerHTML=SKS.map(sk=>{
+    const cnt=d.sessions.filter(s=>sk.wks.includes(s.week)).length;
+    const pct=Math.min(Math.round(cnt/14*100),100);
+    return `<div class="sk-row"><div class="sk-name">${sk.name}<span>${pct}%</span></div><div class="sk-bar"><div class="sk-fill" style="background:${sk.c};width:${pct}%"></div></div></div>`;
+  }).join('');
+
+  // Milestones
+  document.getElementById('ms-list').innerHTML=MSS.map(m=>{
+    const done=(d.milestones||[]).includes(m.id);
+    const sk=SKS.find(s=>s.id===m.sk);
+    return `<div class="ms-item${done?' done':''}" onclick="toggleMs('${m.id}')"><div class="ms-ico">${done?'✅':'⬜'}</div><div><div class="ms-text">${m.t}</div><div class="ms-meta">Tuần ${m.wk} · ${sk?.name||m.sk}</div></div></div>`;
+  }).join('');
+
+  // Achievements
+  document.getElementById('ach-grid').innerHTML=ACHS.map(a=>{
+    const u=a.c(d);
+    return `<div class="ach ${u?'unlocked':'locked'}"><span class="ach-ico">${a.ic}</span><div class="ach-n">${a.n}</div><div class="ach-d">${a.d}</div></div>`;
+  }).join('');
+
+  // Notes
+  const nl=document.getElementById('nlist');
+  nl.innerHTML=!(d.notes||[]).length?'<div class="empty">Chưa có kỷ niệm nào. Ghi điều đặc biệt hôm nay! 💚</div>':
+    [...d.notes].reverse().map(n=>`<div class="nitem"><div class="nitem-date">${n.date}</div><div class="nitem-text">${n.text}</div></div>`).join('');
+}
+
+function renderCal(){
+  if(!DATA)return;
+  const d=DATA,g=document.getElementById('cal-grid'),today=new Date().toISOString().split('T')[0];
+  const doneDates=new Set(d.sessions.map(s=>s.date));
+  g.innerHTML=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="cal-hdr">${x}</div>`).join('');
+  const start=new Date(d.startDate||today);
+  for(let i=0;i<91;i++){
+    const dt=new Date(start);dt.setDate(dt.getDate()+i);
+    const ds=dt.toISOString().split('T')[0];
+    const cell=document.createElement('div');
+    cell.className='cal-cell'+(doneDates.has(ds)?' done':ds===today?' today':ds<today?' miss':'');
+    cell.textContent=dt.getDate();
+    g.appendChild(cell);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// ACTIONS
+// ════════════════════════════════════════════════════════════
+function logSession(){
+  const wk=+document.getElementById('l-wk').value,day=document.getElementById('l-day').value;
+  const topic=document.getElementById('l-topic').value.trim(),note=document.getElementById('l-note').value.trim();
+  if(!wk){alert('Vui lòng chọn tuần!');return;}
+  if(!DATA.sessions)DATA.sessions=[];
+  DATA.sessions.push({week:wk,day,topic,note,stars:curStars||3,date:new Date().toISOString().split('T')[0]});
+  document.getElementById('l-topic').value='';document.getElementById('l-note').value='';
+  curStars=0;document.querySelectorAll('.star').forEach(x=>x.classList.remove('on'));
+  render();scheduleSave();
+  const b=document.querySelector('.btn-log');
+  b.textContent='✅ Đã lưu!';b.style.background='var(--leaf-d)';
+  setTimeout(()=>{b.textContent='✅ Lưu buổi học';b.style.background='';},1800);
+}
+function delS(i){if(!confirm('Xoá buổi này?'))return;DATA.sessions.splice(i,1);render();scheduleSave();}
+function toggleMs(id){
+  if(!DATA.milestones)DATA.milestones=[];
+  const i=DATA.milestones.indexOf(id);
+  if(i>=0)DATA.milestones.splice(i,1);else DATA.milestones.push(id);
+  render();scheduleSave();
+}
+function addNote(){
+  const t=document.getElementById('note-inp').value.trim();if(!t)return;
+  if(!DATA.notes)DATA.notes=[];
+  DATA.notes.push({text:t,date:new Date().toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})});
+  document.getElementById('note-inp').value='';render();scheduleSave();
+}
+function showTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>{['weeks','log','skills','ach','cal','notes'].forEach((x,j)=>{if(j===i)t.classList.toggle('on',x===id);});});
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  if(id==='cal')renderCal();
+}
+function toggleMenu(e){e.stopPropagation();document.getElementById('tb-menu').classList.toggle('on');}
+document.addEventListener('click',()=>document.getElementById('tb-menu').classList.remove('on'));
+
+// Stars
+document.querySelectorAll('.star').forEach(s=>{
+  s.addEventListener('mouseenter',()=>{const v=+s.dataset.v;document.querySelectorAll('.star').forEach(x=>x.classList.toggle('on',+x.dataset.v<=v));});
+  s.addEventListener('click',()=>{curStars=+s.dataset.v;document.querySelectorAll('.star').forEach(x=>x.classList.toggle('on',+x.dataset.v<=curStars));});
+});
+document.getElementById('star-row').addEventListener('mouseleave',()=>{document.querySelectorAll('.star').forEach(x=>x.classList.toggle('on',+x.dataset.v<=curStars));});
+
+// Enter key
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('screen-auth').classList.contains('on'))doAuth();});
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+function init(){
+  // Wait for Firebase module to load
+  const run=()=>{
+    document.getElementById('loader').classList.add('hide');
+    setTimeout(()=>{document.getElementById('loader').style.display='none';},400);
+
+    if(!isConfigured()){
+      // Demo mode — no Firebase
+      setScreen('land');
+      return;
+    }
+
+    const{onAuthStateChanged}=window._fbFns;
+    onAuthStateChanged(window._auth,user=>{
+      if(user){uid=user.uid;enterApp(user);}
+      else{uid=null;setScreen('land');}
+    });
+  };
+
+  if(window._fbReady)run();
+  else document.addEventListener('fb-ready',run);
+}
+init();
+</script>
+</body>
+</html>
